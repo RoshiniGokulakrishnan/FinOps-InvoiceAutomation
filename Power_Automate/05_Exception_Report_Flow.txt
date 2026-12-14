@@ -1,0 +1,63 @@
+Excel.LaunchExcel.LaunchAndOpenUnderExistingProcess Path: $'''C:\\Users\\acer\\OneDrive\\Desktop\\Power Automate Project\\Project1\\Integrated_Invoice_Practice_Dataset.xlsx''' Visible: True ReadOnly: False UseMachineLocale: False Instance=> ExcelInstance
+Excel.SetActiveWorksheet.ActivateWorksheetByName Instance: ExcelInstance Name: $'''InvoiceData'''
+Excel.ReadFromExcel.ReadCells Instance: ExcelInstance StartColumn: 1 StartRow: 2 EndColumn: 8 EndRow: 16 GetCellContentsMode: Excel.GetCellContentsMode.TypedValues FirstLineIsHeader: False RangeValue=> ExcelData
+Excel.LaunchExcel.LaunchAndOpenUnderExistingProcess Path: $'''C:\\Users\\acer\\OneDrive\\Desktop\\Power Automate Project\\Project1\\Project1_Exception_Report.xlsx''' Visible: True ReadOnly: False UseMachineLocale: False Instance=> ExcelInstance2
+Excel.SetActiveWorksheet.ActivateWorksheetByName Instance: ExcelInstance2 Name: $'''Exception_Report'''
+Excel.WriteToExcel.WriteCell Instance: ExcelInstance2 Value: $'''Invoice ID''' Column: 1 Row: 1
+Excel.WriteToExcel.WriteCell Instance: ExcelInstance2 Value: $'''Vendor''' Column: 2 Row: 1
+Excel.WriteToExcel.WriteCell Instance: ExcelInstance2 Value: $'''Invoice Date''' Column: 3 Row: 1
+Excel.WriteToExcel.WriteCell Instance: ExcelInstance2 Value: $'''Amount''' Column: 4 Row: 1
+Excel.WriteToExcel.WriteCell Instance: ExcelInstance2 Value: $'''Status''' Column: 5 Row: 1
+Excel.WriteToExcel.WriteCell Instance: ExcelInstance2 Value: $'''Duplicate_Status''' Column: 6 Row: 1
+Excel.WriteToExcel.WriteCell Instance: ExcelInstance2 Value: $'''ValidationResult''' Column: 7 Row: 1
+Excel.WriteToExcel.WriteCell Instance: ExcelInstance2 Value: $'''Priority_Status''' Column: 8 Row: 1
+SET TotalCounts TO 0
+SET ExcelRow TO 2
+SET ExceptionRecords TO 0
+SET NonExceptionRecords TO 0
+Excel.WriteToExcel.WriteCell Instance: ExcelInstance2 Value: $'''Exception_Reason''' Column: 9 Row: 1
+LOOP FOREACH CurrentItem IN ExcelData
+    SET ExceptionFlag TO $'''False'''
+    SET ExceptionReason TO $'''None'''
+    SET ExceptionCount TO 0
+    IF CurrentItem['Column6'] = $'''Duplicate''' THEN
+        SET ExceptionFlag TO $'''True'''
+        SET ExceptionReason TO $'''Duplicate'''
+        Variables.IncreaseVariable Value: ExceptionCount IncrementValue: 1
+    END
+    IF CurrentItem['Column7'] = $'''Incomplete''' THEN
+        SET ExceptionFlag TO $'''True'''
+        SET ExceptionReason TO $'''Incomplete'''
+        Variables.IncreaseVariable Value: ExceptionCount IncrementValue: 1
+    END
+    IF CurrentItem['Column8'] = $'''High Priority''' THEN
+        SET ExceptionFlag TO $'''True'''
+        SET ExceptionReason TO $'''High Priority'''
+        Variables.IncreaseVariable Value: ExceptionCount IncrementValue: 1
+    END
+    IF ExceptionCount > 1 THEN
+        SET ExceptionReason TO $'''Multiple Exceptions'''
+    END
+    IF ExceptionFlag = $'''True''' THEN
+        Variables.IncreaseVariable Value: ExceptionRecords IncrementValue: 1
+        Excel.WriteToExcel.WriteCell Instance: ExcelInstance2 Value: CurrentItem['Column1'] Column: 1 Row: ExcelRow
+        Excel.WriteToExcel.WriteCell Instance: ExcelInstance2 Value: CurrentItem['Column2'] Column: 2 Row: ExcelRow
+        Excel.WriteToExcel.WriteCell Instance: ExcelInstance2 Value: CurrentItem['Column3'] Column: 3 Row: ExcelRow
+        Excel.WriteToExcel.WriteCell Instance: ExcelInstance2 Value: CurrentItem['Column4'] Column: 4 Row: ExcelRow
+        Excel.WriteToExcel.WriteCell Instance: ExcelInstance2 Value: CurrentItem['Column5'] Column: 5 Row: ExcelRow
+        Excel.WriteToExcel.WriteCell Instance: ExcelInstance2 Value: CurrentItem['Column6'] Column: 6 Row: ExcelRow
+        Excel.WriteToExcel.WriteCell Instance: ExcelInstance2 Value: CurrentItem['Column7'] Column: 7 Row: ExcelRow
+        Excel.WriteToExcel.WriteCell Instance: ExcelInstance2 Value: CurrentItem['Column8'] Column: 8 Row: ExcelRow
+        Excel.WriteToExcel.WriteCell Instance: ExcelInstance2 Value: ExceptionReason Column: 9 Row: ExcelRow
+        Variables.IncreaseVariable Value: ExcelRow IncrementValue: 1
+    ELSE
+        Variables.IncreaseVariable Value: NonExceptionRecords IncrementValue: 1
+    END
+    Variables.IncreaseVariable Value: TotalCounts IncrementValue: 1
+END
+Display.ShowMessageDialog.ShowMessage Title: $'''Summary''' Message: $'''Total Invoice:%TotalCounts%
+Total Exceptions:%ExceptionRecords%
+Total Non Exceptions:%NonExceptionRecords%''' Icon: Display.Icon.None Buttons: Display.Buttons.OK DefaultButton: Display.DefaultButton.Button1 IsTopMost: False ButtonPressed=> ButtonPressed
+Excel.SaveExcel.Save Instance: ExcelInstance2
+Excel.CloseExcel.CloseAndSave Instance: ExcelInstance2
+Excel.CloseExcel.CloseAndSave Instance: ExcelInstance
