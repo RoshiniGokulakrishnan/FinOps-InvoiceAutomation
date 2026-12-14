@@ -1,0 +1,28 @@
+Excel.LaunchExcel.LaunchAndOpenUnderExistingProcess Path: $'''C:\\Users\\acer\\OneDrive\\Desktop\\Power Automate Project\\Project1\\Integrated_Invoice_Practice_Dataset.xlsx''' Visible: True ReadOnly: False UseMachineLocale: False Instance=> ExcelInstance
+Excel.SetActiveWorksheet.ActivateWorksheetByName Instance: ExcelInstance Name: $'''InvoiceData'''
+Excel.ReadFromExcel.ReadCells Instance: ExcelInstance StartColumn: 1 StartRow: 2 EndColumn: 5 EndRow: 16 GetCellContentsMode: Excel.GetCellContentsMode.TypedValues FirstLineIsHeader: False RangeValue=> ExcelData
+SET ExcelRow TO 2
+SET TotalDuplicateRecords TO 0
+SET UniqueCounts TO 0
+Excel.WriteToExcel.WriteCell Instance: ExcelInstance Value: $'''Duplicate_Status''' Column: 6 Row: 1
+LOOP FOREACH CurrentItem IN ExcelData
+    SET DuplicateCount TO 0
+    LOOP FOREACH CompareItem IN ExcelData
+        IF CurrentItem['Column1'] = CompareItem['Column1'] THEN
+            Variables.IncreaseVariable Value: DuplicateCount IncrementValue: 1
+        END
+    END
+    IF DuplicateCount > 1 THEN
+        SET Duplicate_Status TO $'''Duplicate'''
+        Variables.IncreaseVariable Value: TotalDuplicateRecords IncrementValue: 1
+    ELSE
+        SET Duplicate_Status TO $'''Unique'''
+        Variables.IncreaseVariable Value: UniqueCounts IncrementValue: 1
+    END
+    Excel.WriteToExcel.WriteCell Instance: ExcelInstance Value: Duplicate_Status Column: 6 Row: ExcelRow
+    Variables.IncreaseVariable Value: ExcelRow IncrementValue: 1
+END
+Display.ShowMessageDialog.ShowMessage Title: $'''Total Duplicate Records''' Message: $'''Total Duplicate Records:%TotalDuplicateRecords%''' Icon: Display.Icon.None Buttons: Display.Buttons.OK DefaultButton: Display.DefaultButton.Button1 IsTopMost: False ButtonPressed=> ButtonPressed
+Display.ShowMessageDialog.ShowMessage Title: $'''Total Unique Records''' Message: $'''Total Unique Records:%UniqueCounts%''' Icon: Display.Icon.None Buttons: Display.Buttons.OK DefaultButton: Display.DefaultButton.Button1 IsTopMost: False ButtonPressed=> ButtonPressed2
+Excel.SaveExcel.Save Instance: ExcelInstance
+Excel.CloseExcel.Close Instance: ExcelInstance

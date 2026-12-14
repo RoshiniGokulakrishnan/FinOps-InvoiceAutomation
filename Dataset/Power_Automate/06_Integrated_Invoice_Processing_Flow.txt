@@ -1,0 +1,149 @@
+Excel.LaunchExcel.LaunchAndOpenUnderExistingProcess Path: $'''C:\\Users\\acer\\OneDrive\\Desktop\\Power Automate Project\\Project1\\Integrated_Invoice_Practice_Dataset.xlsx''' Visible: True ReadOnly: False UseMachineLocale: False Instance=> ExcelInstance
+Excel.SetActiveWorksheet.ActivateWorksheetByName Instance: ExcelInstance Name: $'''InvoiceData'''
+Excel.ReadFromExcel.ReadCells Instance: ExcelInstance StartColumn: 1 StartRow: 2 EndColumn: 5 EndRow: 16 GetCellContentsMode: Excel.GetCellContentsMode.TypedValues FirstLineIsHeader: False RangeValue=> ExcelData
+SET ExcelRow TO 2
+SET DuplicateRecords TO 0
+SET UniqueRecords TO 0
+SET IncompleteCount TO 0
+SET CompleteCount TO 0
+SET HighPriorityCount TO 0
+SET NormalCount TO 0
+SET ExceptionRecords TO 0
+SET NonExceptionRecords TO 0
+SET TotalInvoiceCount TO 0
+SET DuplicateCount TO 0
+Excel.WriteToExcel.WriteCell Instance: ExcelInstance Value: $'''Duplicate_Status''' Column: 6 Row: 1
+Excel.WriteToExcel.WriteCell Instance: ExcelInstance Value: $'''ValidationResult''' Column: 7 Row: 1
+Excel.WriteToExcel.WriteCell Instance: ExcelInstance Value: $'''Priority_Status''' Column: 8 Row: 1
+Excel.WriteToExcel.WriteCell Instance: ExcelInstance Value: $'''ExceptionFlag''' Column: 9 Row: 1
+Excel.WriteToExcel.WriteCell Instance: ExcelInstance Value: $'''ExceptionReason''' Column: 10 Row: 1
+LOOP FOREACH CurrentItem IN ExcelData
+    SET DuplicateCount TO 0
+    IF IsEmpty(CurrentItem['Column1']) THEN
+        SET ValidationResult TO $'''Incomplete'''
+    ELSE
+        IF IsEmpty(CurrentItem['Column2']) THEN
+            SET ValidationResult TO $'''Incomplete'''
+        ELSE
+            IF IsEmpty(CurrentItem['Column3']) THEN
+                SET ValidationResult TO $'''Incomplete'''
+            ELSE
+                IF IsEmpty(CurrentItem['Column4']) THEN
+                    SET ValidationResult TO $'''Incomplete'''
+                ELSE
+                    IF IsEmpty(CurrentItem['Column5']) THEN
+                        SET ValidationResult TO $'''Incomplete'''
+                    ELSE
+                        SET ValidationResult TO $'''Complete'''
+                    END
+                END
+            END
+        END
+    END
+    IF ValidationResult = $'''Incomplete''' THEN
+        Variables.IncreaseVariable Value: IncompleteCount IncrementValue: 1
+    ELSE
+        Variables.IncreaseVariable Value: CompleteCount IncrementValue: 1
+    END
+    LOOP FOREACH CompareItem IN ExcelData
+        IF CurrentItem['Column1'] = CompareItem['Column1'] THEN
+            Variables.IncreaseVariable Value: DuplicateCount IncrementValue: 1
+        END
+    END
+    IF DuplicateCount > 1 THEN
+        SET Duplicate_Status TO $'''Duplicate'''
+        Variables.IncreaseVariable Value: DuplicateRecords IncrementValue: 1
+    ELSE
+        SET Duplicate_Status TO $'''Unique'''
+        Variables.IncreaseVariable Value: UniqueRecords IncrementValue: 1
+    END
+    IF CurrentItem['Column4'] > 50000 THEN
+        IF CurrentItem['Column5'] = $'''Pending''' THEN
+            SET Priority_Status TO $'''High Priority'''
+        ELSE
+            SET Priority_Status TO $'''Normal'''
+        END
+    ELSE
+        SET Priority_Status TO $'''Normal'''
+    END
+    IF Priority_Status = $'''High Priority''' THEN
+        Variables.IncreaseVariable Value: HighPriorityCount IncrementValue: 1
+    ELSE
+        Variables.IncreaseVariable Value: NormalCount IncrementValue: 1
+    END
+    SET ExceptionFlag TO $'''False'''
+    SET ExceptionCount TO 0
+    SET ExceptionReason TO $'''None'''
+    IF DuplicateCount > 1 THEN
+        Variables.IncreaseVariable Value: ExceptionCount IncrementValue: 1
+        SET ExceptionFlag TO $'''True'''
+        SET ExceptionReason TO $'''Duplicate'''
+    END
+    IF ValidationResult = $'''Incomplete''' THEN
+        SET ExceptionFlag TO $'''True'''
+        SET ExceptionReason TO $'''Incomplete'''
+        Variables.IncreaseVariable Value: ExceptionCount IncrementValue: 1
+    END
+    IF Priority_Status = $'''High Priority''' THEN
+        SET ExceptionFlag TO $'''True'''
+        SET ExceptionReason TO $'''High Priority'''
+        Variables.IncreaseVariable Value: ExceptionCount IncrementValue: 1
+    END
+    IF ExceptionCount > 1 THEN
+        SET ExceptionReason TO $'''Multiple Exceptions'''
+    END
+    IF ExceptionFlag = $'''True''' THEN
+        Variables.IncreaseVariable Value: ExceptionRecords IncrementValue: 1
+    ELSE
+        Variables.IncreaseVariable Value: NonExceptionRecords IncrementValue: 1
+    END
+    Variables.IncreaseVariable Value: TotalInvoiceCount IncrementValue: 1
+    Excel.WriteToExcel.WriteCell Instance: ExcelInstance Value: Duplicate_Status Column: 6 Row: ExcelRow
+    Excel.WriteToExcel.WriteCell Instance: ExcelInstance Value: ValidationResult Column: 7 Row: ExcelRow
+    Excel.WriteToExcel.WriteCell Instance: ExcelInstance Value: Priority_Status Column: 8 Row: ExcelRow
+    Excel.WriteToExcel.WriteCell Instance: ExcelInstance Value: ExceptionFlag Column: 9 Row: ExcelRow
+    Excel.WriteToExcel.WriteCell Instance: ExcelInstance Value: ExceptionReason Column: 10 Row: ExcelRow
+    Variables.IncreaseVariable Value: ExcelRow IncrementValue: 1
+END
+Excel.SaveExcel.Save Instance: ExcelInstance
+Excel.ReadFromExcel.ReadCells Instance: ExcelInstance StartColumn: 1 StartRow: 2 EndColumn: 10 EndRow: 16 GetCellContentsMode: Excel.GetCellContentsMode.TypedValues FirstLineIsHeader: False RangeValue=> ProcessedData
+Excel.LaunchExcel.LaunchUnderExistingProcess Visible: True UseMachineLocale: False Instance=> ExcelInstance2
+Excel.WriteToExcel.WriteCell Instance: ExcelInstance2 Value: $'''Invoice ID''' Column: 1 Row: 1
+Excel.WriteToExcel.WriteCell Instance: ExcelInstance2 Value: $'''Vendor''' Column: 2 Row: 1
+Excel.WriteToExcel.WriteCell Instance: ExcelInstance2 Value: $'''Invoice Date''' Column: 3 Row: 1
+Excel.WriteToExcel.WriteCell Instance: ExcelInstance2 Value: $'''Amount''' Column: 4 Row: 1
+Excel.WriteToExcel.WriteCell Instance: ExcelInstance2 Value: $'''Status''' Column: 5 Row: 1
+Excel.WriteToExcel.WriteCell Instance: ExcelInstance2 Value: $'''Duplicate_Status''' Column: 6 Row: 1
+Excel.WriteToExcel.WriteCell Instance: ExcelInstance2 Value: $'''ValidationResult''' Column: 7 Row: 1
+Excel.WriteToExcel.WriteCell Instance: ExcelInstance2 Value: $'''Priority_Status''' Column: 8 Row: 1
+Excel.WriteToExcel.WriteCell Instance: ExcelInstance2 Value: $'''ExceptionReason''' Column: 9 Row: 1
+SET ReportRow TO 2
+LOOP FOREACH ReportItem IN ProcessedData
+    IF ReportItem['Column9'] = $'''True''' THEN
+        Excel.WriteToExcel.WriteCell Instance: ExcelInstance2 Value: ReportItem['Column1'] Column: 1 Row: ReportRow
+        Excel.WriteToExcel.WriteCell Instance: ExcelInstance2 Value: ReportItem['Column2'] Column: 2 Row: ReportRow
+        Excel.WriteToExcel.WriteCell Instance: ExcelInstance2 Value: ReportItem['Column3'] Column: 3 Row: ReportRow
+        Excel.WriteToExcel.WriteCell Instance: ExcelInstance2 Value: ReportItem['Column4'] Column: 4 Row: ReportRow
+        Excel.WriteToExcel.WriteCell Instance: ExcelInstance2 Value: ReportItem['Column5'] Column: 5 Row: ReportRow
+        Excel.WriteToExcel.WriteCell Instance: ExcelInstance2 Value: ReportItem['Column6'] Column: 6 Row: ReportRow
+        Excel.WriteToExcel.WriteCell Instance: ExcelInstance2 Value: ReportItem['Column7'] Column: 7 Row: ReportRow
+        Excel.WriteToExcel.WriteCell Instance: ExcelInstance2 Value: ReportItem['Column8'] Column: 8 Row: ReportRow
+        Excel.WriteToExcel.WriteCell Instance: ExcelInstance2 Value: ReportItem['Column10'] Column: 9 Row: ReportRow
+        Variables.IncreaseVariable Value: ReportRow IncrementValue: 1
+    END
+END
+Excel.SaveExcel.SaveAs Instance: ExcelInstance2 DocumentFormat: Excel.ExcelFormat.FromExtension DocumentPath: $'''C:\\Users\\acer\\OneDrive\\Desktop\\Power Automate Project\\Project1\\Project1_Exception_Report.xlsx'''
+Display.ShowMessageDialog.ShowMessage Title: $'''INVOICE PROCESSING SUMMARY''' Message: $'''Total Invoices: %TotalInvoiceCount%
+
+Duplicate Records: %DuplicateRecords%
+Unique Records: %UniqueRecords%
+
+Incomplete Records: %IncompleteCount%
+Complete Records: %CompleteCount%
+
+High Priority Invoices: %HighPriorityCount%
+Normal Invoices: %NormalCount%
+
+Exception Records: %ExceptionRecords%
+Non-Exception Records: %NonExceptionRecords%
+''' Icon: Display.Icon.None Buttons: Display.Buttons.OK DefaultButton: Display.DefaultButton.Button1 IsTopMost: False ButtonPressed=> ButtonPressed
