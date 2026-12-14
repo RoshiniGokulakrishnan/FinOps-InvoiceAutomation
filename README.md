@@ -75,7 +75,7 @@ Key Learning Outcomes
 •	Exception management.
 •	Financial operations process improvement.
 Project Status
-The individual automation workflows have been created. Execution testing and final output verification are part of the project completion process.
+All six Power Automate Desktop workflows have been created and successfully tested. Invoice data extraction, missing-data validation, duplicate detection, priority classification, exception reporting, and integrated invoice processing have been completed and verified.
 ________________________________________
 Project: InvoiceIQ – Invoice Processing & Exception Management Automation
 Tools: Power Automate Desktop | Microsoft Excel
