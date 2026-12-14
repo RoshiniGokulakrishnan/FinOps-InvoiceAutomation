@@ -32,7 +32,7 @@ The automation consists of six Power Automate Desktop flows:
 6. Integrated Invoice Processing – Combines invoice processing activities into an integrated workflow.
 
 Overall Workflow Diagram
-![InvoiceIQ Overall Workflow](Screenshots/00_InvoiceIQ_Overall_Workflow.png)
+![InvoiceIQ Overall Workflow](Screenshots/InvoiceIQ_Overall_Workflow.png)
 Dataset Description
 The practice dataset contains 15 invoice records with the following fields:
 • Invoice ID
